@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPro – Premium Courses</title>
+    <!-- Tailwind + Lucide -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background: #0f172a; }
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .gold { color: #facc15; }
+        .gold-bg { background: #facc15; color: #0f172a; }
+        .modal { transition: opacity 0.2s ease, visibility 0.2s; }
+        .hidden-modal { opacity: 0; visibility: hidden; pointer-events: none; }
+    </style>
+</head>
+<body class="text-gray-200 font-sans antialiased">
+
+    <!-- ========== NAVBAR (sticky, glass) ========== -->
+    <nav class="sticky top-0 z-50 glass border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2 text-2xl font-bold">
+                    <i data-lucide="graduation-cap" class="w-8 h-8 gold"></i>
+                    <span>Edu<span class="gold">Pro</span></span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="userGreeting" class="hidden md:inline text-sm"></span>
+                    <button id="authBtn" class="px-5 py-2 rounded-full border border-white/20 hover:bg-white/10 transition">Login</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========== MAIN CONTENT ========== -->
+
+    <!-- Hero Section -->
+    <section class="max-w-7xl mx-auto px-4 py-20 text-center">
+        <h1 class="text-5xl md:text-6xl font-extrabold leading-tight">Master skills that <span class="gold">matter</span></h1>
+        <p class="text-xl text-gray-400 mt-4 max-w-2xl mx-auto">Learn from industry experts, get certified, and accelerate your career.</p>
+        <button id="exploreCourses" class="mt-8 px-8 py-4 gold-bg rounded-full font-semibold text-lg shadow-xl hover:shadow-2xl transition">Explore Courses →</button>
+    </section>
+
+    <!-- User Dashboard Section (visible only when logged in) -->
+    <section id="dashboardSection" class="max-w-7xl mx-auto px-4 py-12 hidden">
+        <h2 class="text-3xl font-bold gold mb-6">My Dashboard</h2>
+        <div id="userCoursesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- Courses Section (public) -->
+    <section id="courses" class="max-w-7xl mx-auto px-4 py-16">
+        <h2 class="text-4xl font-bold text-center gold">Our Premium Courses</h2>
+        <div id="coursesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-12"></div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="max-w-7xl mx-auto px-4 py-16">
+        <h2 class="text-4xl font-bold text-center gold">What our students say</h2>
+        <div class="grid md:grid-cols-3 gap-8 mt-12">
+            <div class="glass p-6 rounded-2xl"><p class="italic">"The best investment I've made in my career."</p><p class="mt-4 font-semibold">— Alex J.</p></div>
+            <div class="glass p-6 rounded-2xl"><p class="italic">"Instructors are top‑notch and support is instant."</p><p class="mt-4 font-semibold">— Maria K.</p></div>
+            <div class="glass p-6 rounded-2xl"><p class="italic">"Lifetime access and constant updates – unbeatable."</p><p class="mt-4 font-semibold">— Sam R.</p></div>
+        </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section class="max-w-3xl mx-auto px-4 py-16">
+        <h2 class="text-4xl font-bold text-center gold">Frequently Asked Questions</h2>
+        <div class="mt-8 space-y-4">
+            <div class="glass rounded-xl p-4">
+                <button class="faq-btn flex justify-between w-full text-left font-semibold" data-index="0">How do I access the course? <i data-lucide="chevron-down" class="w-5 h-5 gold"></i></button>
+                <div class="faq-answer hidden mt-3 text-gray-400">Immediately after purchase, you'll receive an email with login details and a link to our dashboard.</div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <button class="faq-btn flex justify-between w-full text-left font-semibold" data-index="1">Is there a money‑back guarantee? <i data-lucide="chevron-down" class="w-5 h-5 gold"></i></button>
+                <div class="faq-answer hidden mt-3 text-gray-400">Yes, we offer a 30‑day full refund, no questions asked.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Floating WhatsApp -->
+    <a href="https://wa.me/1234567890" target="_blank" class="fixed bottom-6 right-6 z-50 gold-bg rounded-full p-3 shadow-xl hover:scale-110 transition"><i data-lucide="message-circle" class="w-8 h-8"></i></a>
+
+    <!-- ========== MODALS ========== -->
+
+    <!-- Auth Modal (Login/Register) -->
+    <div id="authModal" class="fixed inset-0 z-[100] flex items-center justify-center modal hidden-modal">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" id="authModalBackdrop"></div>
+        <div class="relative glass w-full max-w-md rounded-2xl p-6 border border-white/20">
+            <div class="flex justify-between items-center">
+                <h3 class="text-2xl font-bold gold">Authentication</h3>
+                <button id="closeAuthModal"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div class="flex gap-2 mt-4 border-b border-white/10">
+                <button id="showLogin" class="flex-1 py-2 gold border-b-2 border-transparent">Login</button>
+                <button id="showRegister" class="flex-1 py-2">Register</button>
+            </div>
+            <!-- Login Form -->
+            <form id="loginForm" class="mt-6 space-y-4">
+                <input type="email" id="loginEmail" placeholder="Email" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" required>
+                <input type="password" id="loginPassword" placeholder="Password" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" required>
+                <button type="submit" class="w-full gold-bg py-3 rounded-xl font-semibold">Login</button>
+            </form>
+            <!-- Register Form -->
+            <form id="registerForm" class="mt-6 space-y-4 hidden">
+                <input type="text" id="regName" placeholder="Full Name" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" required>
+                <input type="email" id="regEmail" placeholder="Email" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" required>
+                <input type="password" id="regPassword" placeholder="Password (min. 6)" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" required minlength="6">
+                <button type="submit" class="w-full gold-bg py-3 rounded-xl font-semibold">Register</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Course Details Modal -->
+    <div id="courseModal" class="fixed inset-0 z-[110] flex items-center justify-center modal hidden-modal">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" id="courseModalBackdrop"></div>
+        <div class="relative glass w-full max-w-2xl rounded-2xl p-6 border border-white/20 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between">
+                <h3 id="modalCourseTitle" class="text-2xl font-bold gold"></h3>
+                <button id="closeCourseModal"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div class="mt-4 space-y-4">
+                <p id="modalFullDesc" class="text-gray-300"></p>
+                <div><span class="font-semibold">Curriculum:</span> <span id="modalCurriculum"></span></div>
+                <div><span class="font-semibold">Instructor:</span> <span id="modalInstructor"></span></div>
+                <div><span class="font-semibold">Price:</span> $<span id="modalPrice"></span></div>
+                <button id="buyNowBtn" class="gold-bg px-6 py-3 rounded-xl font-semibold w-full">Buy Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkoutModal" class="fixed inset-0 z-[120] flex items-center justify-center modal hidden-modal">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" id="checkoutModalBackdrop"></div>
+        <div class="relative glass w-full max-w-md rounded-2xl p-6 border border-white/20">
+            <div class="flex justify-between items-center">
+                <h3 class="text-2xl font-bold gold">Complete your order</h3>
+                <button id="closeCheckoutModal"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <form id="checkoutForm">
+                <div class="space-y-4 mt-4">
+                    <input type="text" id="checkoutName" placeholder="Full Name" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" readonly required>
+                    <input type="email" id="checkoutEmail" placeholder="Email" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" readonly required>
+                    <input type="text" id="checkoutCourse" placeholder="Course" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" readonly required>
+                    <input type="text" id="checkoutPrice" placeholder="Price" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" readonly required>
+                    <select id="paymentMethod" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" required>
+                        <option value="Bkash">Bkash</option>
+                        <option value="Nagad">Nagad</option>
+                    </select>
+                    <input type="text" id="transactionId" placeholder="Transaction ID" class="w-full p-3 bg-white/5 rounded-xl border border-white/10 focus:border-gold outline-none" required>
+                    <button type="submit" class="w-full gold-bg py-3 rounded-xl font-semibold">Submit Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[200] glass px-6 py-3 rounded-full border border-gold text-gold hidden"></div>
+
+    <!-- Firebase Modular SDK -->
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+                "firebase/auth": "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js",
+                "firebase/firestore": "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        // ---------- FIREBASE CONFIG (REPLACE WITH YOUR OWN) ----------
+        import { initializeApp } from 'firebase/app';
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
+        import { getFirestore, collection, doc, setDoc, getDocs, addDoc, query, where, getDoc } from 'firebase/firestore';
+
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // ---------- GLOBAL STATE ----------
+        let currentUser = null;
+        let selectedCourse = null;
+
+        // UI Elements
+        const dashboardSection = document.getElementById('dashboardSection');
+        const userCoursesContainer = document.getElementById('userCoursesContainer');
+        const authBtn = document.getElementById('authBtn');
+        const userGreeting = document.getElementById('userGreeting');
+
+        // Helper: Show toast
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // ---------- RENDER COURSES (public) ----------
+        async function loadCourses() {
+            const container = document.getElementById('coursesContainer');
+            container.innerHTML = '<div class="col-span-full text-center">Loading courses...</div>';
+            try {
+                const querySnapshot = await getDocs(collection(db, 'courses'));
+                if (querySnapshot.empty) {
+                    container.innerHTML = '<div class="col-span-full text-center">No courses yet.</div>';
+                    return;
+                }
+                let html = '';
+                querySnapshot.forEach(docSnap => {
+                    const course = { id: docSnap.id, ...docSnap.data() };
+                    html += `
+                        <div class="glass rounded-2xl p-6 flex flex-col">
+                            <img src="${course.imageURL || 'https://via.placeholder.com/400x200?text=Course'}" alt="${course.title}" class="w-full h-40 object-cover rounded-xl mb-4">
+                            <h3 class="text-xl font-bold gold">${course.title}</h3>
+                            <p class="text-sm text-gray-400 mt-1">${course.shortDescription || ''}</p>
+                            <div class="flex justify-between items-center mt-4">
+                                <span class="text-2xl font-bold">$${course.price}</span>
+                                <button class="view-detail px-4 py-2 rounded-full border border-gold text-gold hover:gold-bg hover:text-gray-900 transition" data-id="${course.id}">View Details</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+                document.querySelectorAll('.view-detail').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        const courseId = e.currentTarget.dataset.id;
+                        const docRef = doc(db, 'courses', courseId);
+                        const snap = await getDoc(docRef);
+                        if (snap.exists()) {
+                            selectedCourse = { id: snap.id, ...snap.data() };
+                            openCourseModal(selectedCourse);
+                        }
+                    });
+                });
+            } catch (error) {
+                container.innerHTML = `<div class="col-span-full text-center text-red-400">Error: ${error.message}</div>`;
+            }
+        }
+
+        function openCourseModal(course) {
+            document.getElementById('modalCourseTitle').textContent = course.title;
+            document.getElementById('modalFullDesc').textContent = course.fullDescription || 'No description.';
+            document.getElementById('modalCurriculum').textContent = course.curriculum || 'N/A';
+            document.getElementById('modalInstructor').textContent = course.instructor || 'Expert';
+            document.getElementById('modalPrice').textContent = course.price;
+            document.getElementById('courseModal').classList.remove('hidden-modal');
+        }
+
+        // ---------- LOAD USER PURCHASED COURSES (dashboard) ----------
+        async function loadUserCourses() {
+            if (!currentUser) {
+                userCoursesContainer.innerHTML = '<p class="text-center">Please log in to see your courses.</p>';
+                return;
+            }
+            const ordersQuery = query(collection(db, 'orders'), where('userId', '==', currentUser.uid), where('status', '==', 'approved'));
+            const ordersSnap = await getDocs(ordersQuery);
+            if (ordersSnap.empty) {
+                userCoursesContainer.innerHTML = '<p class="text-center text-gray-400">You haven\'t purchased any courses yet.</p>';
+                return;
+            }
+            let html = '';
+            ordersSnap.forEach(doc => {
+                const order = doc.data();
+                html += `
+                    <div class="glass rounded-2xl p-6 flex flex-col">
+                        <h3 class="text-xl font-bold gold">${order.courseTitle}</h3>
+                        <p class="mt-2 text-gray-400">Instructor: ${order.instructorName || 'Expert'}</p>
+                        <a href="${order.deliveryLink}" target="_blank" class="mt-4 gold-bg px-4 py-2 rounded-xl text-center font-semibold">Access Course</a>
+                    </div>
+                `;
+            });
+            userCoursesContainer.innerHTML = html;
+        }
+
+        // ---------- AUTH MODAL LOGIC ----------
+        const authModal = document.getElementById('authModal');
+        const closeAuthModal = document.getElementById('closeAuthModal');
+        const backdropAuth = document.getElementById('authModalBackdrop');
+        const showLoginBtn = document.getElementById('showLogin');
+        const showRegisterBtn = document.getElementById('showRegister');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+
+        authBtn.addEventListener('click', () => {
+            if (authBtn.textContent === 'Login') {
+                authModal.classList.remove('hidden-modal');
+            } else {
+                signOut(auth);
+            }
+        });
+        closeAuthModal.addEventListener('click', () => authModal.classList.add('hidden-modal'));
+        backdropAuth.addEventListener('click', () => authModal.classList.add('hidden-modal'));
+
+        showLoginBtn.addEventListener('click', () => {
+            showLoginBtn.classList.add('gold', 'border-b-2', 'border-gold');
+            showRegisterBtn.classList.remove('gold', 'border-b-2', 'border-gold');
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+        });
+        showRegisterBtn.addEventListener('click', () => {
+            showRegisterBtn.classList.add('gold', 'border-b-2', 'border-gold');
+            showLoginBtn.classList.remove('gold', 'border-b-2', 'border-gold');
+            registerForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+        });
+
+        // Register
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await setDoc(doc(db, 'users', cred.user.uid), {
+                    uid: cred.user.uid,
+                    name,
+                    email,
+                    role: 'user',
+                    createdAt: new Date().toISOString()
+                });
+                showToast('Registration successful!');
+                authModal.classList.add('hidden-modal');
+                registerForm.reset();
+            } catch (error) {
+                alert('Register error: ' + error.message);
+            }
+        });
+
+        // Login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                showToast('Login successful!');
+                authModal.classList.add('hidden-modal');
+                loginForm.reset();
+            } catch (error) {
+                alert('Login error: ' + error.message);
+            }
+        });
+
+        // Auth state observer
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            if (user) {
+                const userDoc = await getDoc(doc(db, 'users', user.uid));
+                const userData = userDoc.data();
+                userGreeting.textContent = `Hi, ${userData?.name || user.email}`;
+                authBtn.textContent = 'Logout';
+                dashboardSection.classList.remove('hidden');
+                loadUserCourses();
+            } else {
+                userGreeting.textContent = '';
+                authBtn.textContent = 'Login';
+                dashboardSection.classList.add('hidden');
+            }
+        });
+
+        // ---------- COURSE MODAL CLOSE ----------
+        document.getElementById('closeCourseModal').addEventListener('click', () => {
+            document.getElementById('courseModal').classList.add('hidden-modal');
+        });
+        document.getElementById('courseModalBackdrop').addEventListener('click', () => {
+            document.getElementById('courseModal').classList.add('hidden-modal');
+        });
+
+        // ---------- BUY NOW ----------
+        document.getElementById('buyNowBtn').addEventListener('click', () => {
+            if (!currentUser) {
+                alert('Please login first.');
+                authModal.classList.remove('hidden-modal');
+                return;
+            }
+            if (!selectedCourse) return;
+            // Auto-fill checkout
+            document.getElementById('checkoutName').value = currentUser.displayName || ''; // will be overwritten by Firestore data
+            document.getElementById('checkoutEmail').value = currentUser.email;
+            document.getElementById('checkoutCourse').value = selectedCourse.title;
+            document.getElementById('checkoutPrice').value = `$${selectedCourse.price}`;
+            document.getElementById('checkoutModal').classList.remove('hidden-modal');
+        });
+
+        // Close checkout modal
+        document.getElementById('closeCheckoutModal').addEventListener('click', () => {
+            document.getElementById('checkoutModal').classList.add('hidden-modal');
+        });
+        document.getElementById('checkoutModalBackdrop').addEventListener('click', () => {
+            document.getElementById('checkoutModal').classList.add('hidden-modal');
+        });
+
+        // Checkout form submit
+        document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const transactionId = document.getElementById('transactionId').value;
+
+            const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+            const userData = userDoc.data();
+
+            const orderData = {
+                userId: currentUser.uid,
+                userName: userData.name,
+                userEmail: currentUser.email,
+                courseId: selectedCourse.id,
+                courseTitle: selectedCourse.title,
+                price: selectedCourse.price,          // ✅ store price for sales calculation
+                paymentMethod,
+                transactionId,
+                status: 'pending',
+                deliveryLink: '',
+                createdAt: new Date().toISOString(),
+                approvedAt: null,
+                approvedBy: null
+            };
+
+            try {
+                await addDoc(collection(db, 'orders'), orderData);
+                showToast('Order submitted! Await approval.');
+                document.getElementById('checkoutModal').classList.add('hidden-modal');
+                document.getElementById('checkoutForm').reset();
+            } catch (error) {
+                alert('Order error: ' + error.message);
+            }
+        });
+
+        // ---------- EXPLORE COURSES SCROLL ----------
+        document.getElementById('exploreCourses').addEventListener('click', () => {
+            document.getElementById('courses').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // ---------- FAQ ACCORDION ----------
+        document.querySelectorAll('.faq-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const answer = btn.nextElementSibling;
+                const icon = btn.querySelector('i');
+                answer.classList.toggle('hidden');
+                icon.setAttribute('data-lucide', answer.classList.contains('hidden') ? 'chevron-down' : 'chevron-up');
+                lucide.createIcons();
+            });
+        });
+
+        // ---------- INIT ----------
+        loadCourses();
+        lucide.createIcons();
+    </script>
+</body>
+</html>

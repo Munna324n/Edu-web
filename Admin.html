@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPro – Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background: #0f172a; }
+        .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .gold { color: #facc15; }
+        .gold-bg { background: #facc15; color: #0f172a; }
+        .hidden-modal { opacity: 0; visibility: hidden; pointer-events: none; }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 glass border-r border-white/10 p-6 hidden md:block">
+            <div class="flex items-center gap-2 text-2xl font-bold">
+                <i data-lucide="shield" class="w-8 h-8 gold"></i>
+                <span>Admin<span class="gold">Panel</span></span>
+            </div>
+            <nav class="mt-8 space-y-2">
+                <button id="navOverview" class="flex items-center gap-3 p-3 rounded-xl gold-bg w-full text-left"><i data-lucide="pie-chart"></i> Overview</button>
+                <button id="navCourses" class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 w-full text-left"><i data-lucide="book-open"></i> Courses</button>
+                <button id="navOrders" class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 w-full text-left"><i data-lucide="shopping-cart"></i> Orders</button>
+                <button id="logoutBtn" class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 w-full text-left"><i data-lucide="log-out"></i> Logout</button>
+            </nav>
+        </aside>
+
+        <!-- Main content -->
+        <main class="flex-1 p-8">
+            <!-- Overview Section -->
+            <div id="overviewSection">
+                <h2 class="text-3xl font-bold gold">Overview</h2>
+                <div class="grid md:grid-cols-4 gap-6 mt-6">
+                    <div class="glass p-6 rounded-2xl"><span class="text-gray-400">Total Sales</span><div id="totalSales" class="text-3xl font-bold gold">$0</div></div>
+                    <div class="glass p-6 rounded-2xl"><span class="text-gray-400">Total Users</span><div id="totalUsers" class="text-3xl font-bold gold">0</div></div>
+                    <div class="glass p-6 rounded-2xl"><span class="text-gray-400">Total Courses</span><div id="totalCourses" class="text-3xl font-bold gold">0</div></div>
+                    <div class="glass p-6 rounded-2xl"><span class="text-gray-400">Pending Orders</span><div id="pendingOrders" class="text-3xl font-bold gold">0</div></div>
+                </div>
+            </div>
+
+            <!-- Courses Management Section -->
+            <div id="coursesSection" class="hidden">
+                <h2 class="text-3xl font-bold gold">Manage Courses</h2>
+                <button id="addCourseBtn" class="mt-4 gold-bg px-4 py-2 rounded-xl">+ Add Course</button>
+                <div id="coursesList" class="grid md:grid-cols-2 gap-6 mt-6"></div>
+            </div>
+
+            <!-- Orders Management Section -->
+            <div id="ordersSection" class="hidden">
+                <h2 class="text-3xl font-bold gold">Manage Orders</h2>
+                <div id="ordersList" class="space-y-4 mt-6"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Course Modal -->
+    <div id="courseModal" class="fixed inset-0 z-50 flex items-center justify-center hidden-modal hidden">
+        <div class="absolute inset-0 bg-black/70" id="courseModalBackdrop"></div>
+        <div class="relative glass w-full max-w-md rounded-2xl p-6">
+            <div class="flex justify-between items-center">
+                <h3 id="courseModalTitle" class="text-xl font-bold gold">Add Course</h3>
+                <button id="closeCourseModalBtn"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <form id="courseForm" class="mt-4">
+                <input type="hidden" id="courseId">
+                <div class="space-y-3">
+                    <input type="text" id="title" placeholder="Title" class="w-full p-3 bg-white/5 rounded-xl border border-white/10" required>
+                    <input type="number" id="price" placeholder="Price" class="w-full p-3 bg-white/5 rounded-xl border border-white/10" required>
+                    <input type="text" id="shortDesc" placeholder="Short Description" class="w-full p-3 bg-white/5 rounded-xl border border-white/10">
+                    <textarea id="fullDesc" placeholder="Full Description" class="w-full p-3 bg-white/5 rounded-xl border border-white/10"></textarea>
+                    <input type="text" id="curriculum" placeholder="Curriculum (comma separated)" class="w-full p-3 bg-white/5 rounded-xl border border-white/10">
+                    <input type="text" id="instructor" placeholder="Instructor" class="w-full p-3 bg-white/5 rounded-xl border border-white/10">
+                    <input type="url" id="driveLink" placeholder="Google Drive Link (for access)" class="w-full p-3 bg-white/5 rounded-xl border border-white/10">
+                    <input type="url" id="imageURL" placeholder="Image URL (optional)" class="w-full p-3 bg-white/5 rounded-xl border border-white/10">
+                    <button type="submit" class="w-full gold-bg py-3 rounded-xl font-semibold">Save Course</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase Modular SDK -->
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+                "firebase/auth": "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js",
+                "firebase/firestore": "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import { initializeApp } from 'firebase/app';
+        import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
+        import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Section elements
+        const overviewSec = document.getElementById('overviewSection');
+        const coursesSec = document.getElementById('coursesSection');
+        const ordersSec = document.getElementById('ordersSection');
+        const navOverview = document.getElementById('navOverview');
+        const navCourses = document.getElementById('navCourses');
+        const navOrders = document.getElementById('navOrders');
+
+        function showSection(section) {
+            overviewSec.classList.add('hidden');
+            coursesSec.classList.add('hidden');
+            ordersSec.classList.add('hidden');
+            if (section === 'overview') overviewSec.classList.remove('hidden');
+            if (section === 'courses') coursesSec.classList.remove('hidden');
+            if (section === 'orders') ordersSec.classList.remove('hidden');
+            [navOverview, navCourses, navOrders].forEach(btn => btn.classList.remove('gold-bg'));
+            if (section === 'overview') navOverview.classList.add('gold-bg');
+            if (section === 'courses') navCourses.classList.add('gold-bg');
+            if (section === 'orders') navOrders.classList.add('gold-bg');
+        }
+
+        navOverview.addEventListener('click', () => showSection('overview'));
+        navCourses.addEventListener('click', () => showSection('courses'));
+        navOrders.addEventListener('click', () => showSection('orders'));
+
+        // Check admin role and email verification
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+            // 1. Email must be verified
+            if (!user.emailVerified) {
+                alert('Please verify your email before accessing admin panel.');
+                window.location.href = 'index.html';
+                return;
+            }
+            // 2. Check role in Firestore
+            const userDoc = await getDoc(doc(db, 'users', user.uid));
+            const userData = userDoc.data();
+            if (!userData || userData.role !== 'admin') {
+                alert('Access denied. Admins only.');
+                window.location.href = 'index.html';
+                return;
+            }
+            // Load data
+            loadOverview();
+            loadCoursesList();
+            loadOrdersList();
+        });
+
+        // ---------- OVERVIEW (with correct total sales) ----------
+        async function loadOverview() {
+            const usersSnap = await getDocs(collection(db, 'users'));
+            const coursesSnap = await getDocs(collection(db, 'courses'));
+            const ordersSnap = await getDocs(collection(db, 'orders'));
+
+            let totalSales = 0;
+            let pending = 0;
+            ordersSnap.forEach(docSnap => {
+                const order = docSnap.data();
+                if (order.status === 'approved') {
+                    totalSales += order.price || 0;   // ✅ use stored price
+                } else if (order.status === 'pending') {
+                    pending++;
+                }
+            });
+
+            document.getElementById('totalUsers').textContent = usersSnap.size;
+            document.getElementById('totalCourses').textContent = coursesSnap.size;
+            document.getElementById('pendingOrders').textContent = pending;
+            document.getElementById('totalSales').textContent = `$${totalSales.toFixed(2)}`;
+        }
+
+        // ---------- COURSES MANAGEMENT ----------
+        async function loadCoursesList() {
+            const container = document.getElementById('coursesList');
+            const snap = await getDocs(collection(db, 'courses'));
+            if (snap.empty) { container.innerHTML = '<p>No courses.</p>'; return; }
+            let html = '';
+            snap.forEach(doc => {
+                const c = doc.data();
+                html += `
+                    <div class="glass p-4 rounded-xl">
+                        <h4 class="font-bold gold">${c.title}</h4>
+                        <p class="text-sm text-gray-400">$${c.price}</p>
+                        <div class="flex gap-2 mt-2">
+                            <button class="edit-course px-3 py-1 border border-gold rounded-lg text-gold" data-id="${doc.id}">Edit</button>
+                            <button class="delete-course px-3 py-1 border border-red-400 rounded-lg text-red-400" data-id="${doc.id}">Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+
+            document.querySelectorAll('.edit-course').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const id = e.target.dataset.id;
+                    const docRef = doc(db, 'courses', id);
+                    const snap = await getDoc(docRef);
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        document.getElementById('courseId').value = id;
+                        document.getElementById('title').value = data.title;
+                        document.getElementById('price').value = data.price;
+                        document.getElementById('shortDesc').value = data.shortDescription || '';
+                        document.getElementById('fullDesc').value = data.fullDescription || '';
+                        document.getElementById('curriculum').value = data.curriculum || '';
+                        document.getElementById('instructor').value = data.instructor || '';
+                        document.getElementById('driveLink').value = data.driveLink || '';
+                        document.getElementById('imageURL').value = data.imageURL || '';
+                        document.getElementById('courseModalTitle').textContent = 'Edit Course';
+                        document.getElementById('courseModal').classList.remove('hidden', 'hidden-modal');
+                    }
+                });
+            });
+
+            document.querySelectorAll('.delete-course').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (confirm('Delete course?')) {
+                        await deleteDoc(doc(db, 'courses', e.target.dataset.id));
+                        loadCoursesList();
+                    }
+                });
+            });
+        }
+
+        // Add Course button
+        document.getElementById('addCourseBtn').addEventListener('click', () => {
+            document.getElementById('courseForm').reset();
+            document.getElementById('courseId').value = '';
+            document.getElementById('courseModalTitle').textContent = 'Add Course';
+            document.getElementById('courseModal').classList.remove('hidden', 'hidden-modal');
+        });
+
+        // Close course modal
+        document.getElementById('closeCourseModalBtn').addEventListener('click', () => {
+            document.getElementById('courseModal').classList.add('hidden', 'hidden-modal');
+        });
+        document.getElementById('courseModalBackdrop').addEventListener('click', () => {
+            document.getElementById('courseModal').classList.add('hidden', 'hidden-modal');
+        });
+
+        // Save course
+        document.getElementById('courseForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('courseId').value;
+            const data = {
+                title: document.getElementById('title').value,
+                price: parseFloat(document.getElementById('price').value),
+                shortDescription: document.getElementById('shortDesc').value,
+                fullDescription: document.getElementById('fullDesc').value,
+                curriculum: document.getElementById('curriculum').value,
+                instructor: document.getElementById('instructor').value,
+                driveLink: document.getElementById('driveLink').value,
+                imageURL: document.getElementById('imageURL').value,
+                createdAt: new Date().toISOString()
+            };
+            if (id) {
+                await updateDoc(doc(db, 'courses', id), data);
+            } else {
+                await addDoc(collection(db, 'courses'), data);
+            }
+            document.getElementById('courseModal').classList.add('hidden', 'hidden-modal');
+            loadCoursesList();
+        });
+
+        // ---------- ORDERS MANAGEMENT ----------
+        async function loadOrdersList() {
+            const container = document.getElementById('ordersList');
+            const snap = await getDocs(collection(db, 'orders'));
+            if (snap.empty) { container.innerHTML = '<p>No orders.</p>'; return; }
+            let html = '';
+            snap.forEach(docSnap => {
+                const o = docSnap.data();
+                html += `
+                    <div class="glass p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center">
+                        <div>
+                            <p><span class="gold">${o.courseTitle}</span> by ${o.userName} (${o.userEmail})</p>
+                            <p class="text-sm text-gray-400">Status: ${o.status} | Transaction: ${o.transactionId} | Price: $${o.price || 0}</p>
+                        </div>
+                        ${o.status === 'pending' ? `<button class="approve-order gold-bg px-4 py-2 rounded-xl mt-2 md:mt-0" data-id="${docSnap.id}" data-courseid="${o.courseId}">Approve</button>` : ''}
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+
+            document.querySelectorAll('.approve-order').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const orderId = e.target.dataset.id;
+                    const courseId = e.target.dataset.courseid;
+                    const courseDoc = await getDoc(doc(db, 'courses', courseId));
+                    if (!courseDoc.exists()) { alert('Course not found'); return; }
+                    const driveLink = courseDoc.data().driveLink;
+                    await updateDoc(doc(db, 'orders', orderId), {
+                        status: 'approved',
+                        deliveryLink: driveLink,
+                        approvedAt: new Date().toISOString(),
+                        approvedBy: auth.currentUser?.uid
+                    });
+                    loadOrdersList();
+                    loadOverview();
+                });
+            });
+        }
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth).then(() => window.location.href = 'index.html'));
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
